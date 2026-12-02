@@ -8,9 +8,9 @@ export type Weather = {
 };
 
 // Códigos WMO usados pela Open-Meteo: https://open-meteo.com/en/docs
-const WMO: Record<number, { icon: string; nightIcon?: string; description: string }> = {
-  0: { icon: '☀️', nightIcon: '🌙', description: 'Céu limpo' },
-  1: { icon: '🌤️', nightIcon: '🌙', description: 'Predomínio de sol' },
+const WMO: Record<number, { icon: string; nightIcon?: string; nightDescription?: string; description: string }> = {
+  0: { icon: '☀️', nightIcon: '🌙', description: 'Céu limpo', nightDescription: 'Noite limpa' },
+  1: { icon: '🌤️', nightIcon: '🌙', description: 'Predomínio de sol', nightDescription: 'Poucas nuvens' },
   2: { icon: '⛅', description: 'Parcialmente nublado' },
   3: { icon: '☁️', description: 'Nublado' },
   45: { icon: '🌫️', description: 'Neblina' },
@@ -57,12 +57,14 @@ export async function fetchWeather(latitude: number, longitude: number): Promise
   const isDay: boolean = data.current.is_day === 1;
   const info = WMO[code] ?? { icon: '🌡️', description: 'Indisponível' };
 
+  const night = !isDay && info.nightIcon !== undefined;
+
   return {
     temperature: Math.round(data.current.temperature_2m),
     feelsLike: Math.round(data.current.apparent_temperature),
     min: Math.round(data.daily.temperature_2m_min[0]),
     max: Math.round(data.daily.temperature_2m_max[0]),
-    icon: !isDay && info.nightIcon ? info.nightIcon : info.icon,
-    description: info.description,
+    icon: night ? info.nightIcon! : info.icon,
+    description: night ? info.nightDescription ?? info.description : info.description,
   };
 }
