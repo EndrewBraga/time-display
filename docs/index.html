@@ -76,7 +76,7 @@
 
     // ---- Clima (Open-Meteo) ----
     const WMO = {
-      0: ['☀️', 'Céu limpo', '🌙'], 1: ['🌤️', 'Predomínio de sol', '🌙'], 2: ['⛅', 'Parcialmente nublado'],
+      0: ['☀️', 'Céu limpo', '🌙', 'Noite limpa'], 1: ['🌤️', 'Predomínio de sol', '🌙', 'Poucas nuvens'], 2: ['⛅', 'Parcialmente nublado'],
       3: ['☁️', 'Nublado'], 45: ['🌫️', 'Neblina'], 48: ['🌫️', 'Neblina com geada'],
       51: ['🌦️', 'Garoa fraca'], 53: ['🌦️', 'Garoa'], 55: ['🌦️', 'Garoa forte'],
       56: ['🌧️', 'Garoa congelante'], 57: ['🌧️', 'Garoa congelante forte'],
@@ -95,9 +95,10 @@
 
     function showWeather(w) {
       const info = WMO[w.code] || ['🌡️', 'Indisponível'];
-      $('icon').textContent = !w.isDay && info[2] ? info[2] : info[0];
+      const night = !w.isDay && info[2];
+      $('icon').textContent = night ? info[2] : info[0];
       $('temp').textContent = w.temp + '°';
-      $('desc').textContent = info[1];
+      $('desc').textContent = night ? info[3] : info[1];
       $('feels').textContent = 'Sensação ' + w.feels + '°';
       $('range').textContent = 'Mín ' + w.min + '° · Máx ' + w.max + '°';
       $('weather').hidden = false;
