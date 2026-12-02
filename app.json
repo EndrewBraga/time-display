@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "Time Display",
+    "slug": "time-display",
+    "version": "1.0.0",
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#000000",
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "O Time Display usa sua localização apenas para mostrar o clima."
+        }
+      ]
+    ],
+    "android": {
+      "package": "com.endrewbraga.timedisplay",
+      "permissions": ["ACCESS_COARSE_LOCATION"],
+      "adaptiveIcon": {
+        "backgroundColor": "#000000",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    }
+  }
+}
