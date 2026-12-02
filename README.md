@@ -1,7 +1,19 @@
 # Time Display
 
 Relógio digital em tela cheia com clima (Open-Meteo), para usar no celular apoiado em um suporte.
-Android, Expo / React Native. Sem servidor: tudo roda no aparelho.
+Duas versões:
+- **PWA** (`docs/`): HTML/JS puro, instala pelo Chrome. Recomendada.
+- **App Expo** (raiz): versão nativa Android, gera APK via EAS.
+
+## PWA: publicar e instalar
+1. No GitHub: Settings → Pages → Source: *Deploy from a branch* → branch escolhida, pasta `/docs`.
+2. No celular, abra `https://<usuario>.github.io/time-display/` no Chrome.
+3. Permita a localização, depois menu ⋮ → *Instalar app* (ou *Adicionar à tela inicial*).
+4. Abra pelo ícone: roda em tela cheia e mantém a tela ligada.
+
+Teste local: `cd docs && python3 -m http.server 8000` (geolocalização exige HTTPS ou localhost).
+
+## App Expo
 
 ## Recursos
 - Hora grande, data em PT-BR, retrato e paisagem
