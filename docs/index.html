@@ -27,13 +27,13 @@
     #temp { font-weight: 200; font-size: min(12vw, 22vh); line-height: 1; }
     .detail { color: var(--muted); font-size: min(4vw, 6vh); margin-top: 1vmin; }
     #msg { color: var(--muted); font-size: min(4vw, 6vh); }
-    #version { position: fixed; right: 2vmin; bottom: 1.5vmin; color: #3a3a3a; font-size: min(2vw, 3vh); }
     #controls { position: fixed; left: 0; right: 0; bottom: 6vh; display: flex; justify-content: center;
-      gap: 3vmin; padding: 0 4vmin; opacity: 0; pointer-events: none; transition: opacity .25s; }
+      flex-wrap: wrap; align-items: center; gap: 2vmin 3vmin; padding: 0 4vmin; opacity: 0; pointer-events: none; transition: opacity .25s; }
     #controls.show { opacity: 1; pointer-events: auto; }
     #controls button { min-height: 56px; padding: 0 22px; border: 1px solid #333; border-radius: 28px;
       background: #1a1a1a; color: var(--fg); font: inherit; font-size: max(16px, min(3vw, 4.5vh)); }
     #controls button:active { background: #2c2c2c; }
+    #version { flex-basis: 100%; text-align: center; color: var(--dim); font-size: max(13px, min(2.2vw, 3.4vh)); }
     #toast { position: fixed; left: 50%; top: 5vh; transform: translateX(-50%); max-width: 90vw; padding: 10px 18px;
       border-radius: 20px; background: #1a1a1a; color: var(--muted); font-size: max(14px, min(2.6vw, 4vh));
       text-align: center; opacity: 0; pointer-events: none; transition: opacity .25s; }
@@ -57,19 +57,19 @@
       </div>
       <div id="msg">Carregando clima…</div>
     </div>
-    <div id="version"></div>
   </main>
 
   <div id="controls">
     <button id="btn-rotate" type="button">🔄 Girar tela</button>
     <button id="btn-refresh" type="button">⟳ Atualizar</button>
+    <div id="version"></div>
   </div>
   <div id="toast"></div>
 
   <script>
     'use strict';
 
-    const VERSION = 'v7';
+    const VERSION = 'v8';
 
     // ---- Relógio ----
     const $ = (id) => document.getElementById(id);
