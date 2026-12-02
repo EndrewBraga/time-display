@@ -53,7 +53,7 @@
   <script>
     'use strict';
 
-    const VERSION = 'v3';
+    const VERSION = 'v4';
 
     // ---- Relógio ----
     const $ = (id) => document.getElementById(id);
@@ -170,8 +170,35 @@
     }
     document.addEventListener('visibilitychange', keepAwake);
 
+    // Toque longo (2 s) busca a versão nova e recarrega o app.
+    const LONG_PRESS_MS = 2000, MOVE_TOLERANCE = 12;
+    let pressTimer = null, pressStart = null, longPressed = false;
+
+    async function refreshApp() {
+      $('version').textContent = 'Atualizando…';
+      try {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg) await reg.update();
+      } catch {}
+      location.reload();
+    }
+    function cancelPress() { clearTimeout(pressTimer); pressTimer = null; }
+
+    document.addEventListener('pointerdown', (e) => {
+      longPressed = false;
+      pressStart = { x: e.clientX, y: e.clientY };
+      cancelPress();
+      pressTimer = setTimeout(() => { longPressed = true; refreshApp(); }, LONG_PRESS_MS);
+    });
+    document.addEventListener('pointermove', (e) => {
+      if (pressTimer && Math.hypot(e.clientX - pressStart.x, e.clientY - pressStart.y) > MOVE_TOLERANCE) cancelPress();
+    });
+    ['pointerup', 'pointercancel'].forEach((t) => document.addEventListener(t, cancelPress));
+    document.addEventListener('contextmenu', (e) => e.preventDefault());
+
     // Um toque pede tela cheia (fora do PWA instalado) e reforça o wake lock.
     document.addEventListener('click', () => {
+      if (longPressed) return;
       if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
         document.documentElement.requestFullscreen().catch(() => {});
       }
