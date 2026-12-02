@@ -1,5 +1,5 @@
 // Cache apenas do "casco" do app. O clima nunca passa pelo cache.
-const CACHE = 'time-display-v1';
+const CACHE = 'time-display-v2';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {
@@ -19,9 +19,10 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) return;
-  // Rede primeiro (pega atualizações), cache como reserva offline.
+  // Rede primeiro, ignorando o cache HTTP do navegador (o GitHub Pages usa ~10 min).
+  // O cache do service worker fica só como reserva offline.
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: 'no-cache' })
       .then((res) => {
         const copy = res.clone();
         caches.open(CACHE).then((c) => c.put(event.request, copy));
