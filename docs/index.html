@@ -28,6 +28,16 @@
     .detail { color: var(--muted); font-size: min(4vw, 6vh); margin-top: 1vmin; }
     #msg { color: var(--muted); font-size: min(4vw, 6vh); }
     #version { position: fixed; right: 2vmin; bottom: 1.5vmin; color: #3a3a3a; font-size: min(2vw, 3vh); }
+    #controls { position: fixed; left: 0; right: 0; bottom: 6vh; display: flex; justify-content: center;
+      gap: 3vmin; padding: 0 4vmin; opacity: 0; pointer-events: none; transition: opacity .25s; }
+    #controls.show { opacity: 1; pointer-events: auto; }
+    #controls button { min-height: 56px; padding: 0 22px; border: 1px solid #333; border-radius: 28px;
+      background: #1a1a1a; color: var(--fg); font: inherit; font-size: max(16px, min(3vw, 4.5vh)); }
+    #controls button:active { background: #2c2c2c; }
+    #toast { position: fixed; left: 50%; top: 5vh; transform: translateX(-50%); max-width: 90vw; padding: 10px 18px;
+      border-radius: 20px; background: #1a1a1a; color: var(--muted); font-size: max(14px, min(2.6vw, 4vh));
+      text-align: center; opacity: 0; pointer-events: none; transition: opacity .25s; }
+    #toast.show { opacity: 1; }
     [hidden] { display: none !important; }
   </style>
 </head>
@@ -50,10 +60,16 @@
     <div id="version"></div>
   </main>
 
+  <div id="controls">
+    <button id="btn-rotate" type="button">🔄 Girar tela</button>
+    <button id="btn-refresh" type="button">⟳ Atualizar</button>
+  </div>
+  <div id="toast"></div>
+
   <script>
     'use strict';
 
-    const VERSION = 'v4';
+    const VERSION = 'v7';
 
     // ---- Relógio ----
     const $ = (id) => document.getElementById(id);
@@ -185,6 +201,7 @@
     function cancelPress() { clearTimeout(pressTimer); pressTimer = null; }
 
     document.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('#controls')) return;
       longPressed = false;
       pressStart = { x: e.clientX, y: e.clientY };
       cancelPress();
@@ -196,14 +213,52 @@
     ['pointerup', 'pointercancel'].forEach((t) => document.addEventListener(t, cancelPress));
     document.addEventListener('contextmenu', (e) => e.preventDefault());
 
-    // Um toque pede tela cheia (fora do PWA instalado) e reforça o wake lock.
-    document.addEventListener('click', () => {
-      if (longPressed) return;
-      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-        document.documentElement.requestFullscreen().catch(() => {});
-      }
+    // ---- Controles ocultos ----
+    // Um toque mostra os botões por 4 s e reforça o wake lock. Não usamos requestFullscreen:
+    // a tela cheia vem do manifest no app instalado (evita o aviso do Chrome a cada toque).
+    const HIDE_MS = 4000;
+    let hideTimer = null, toastTimer = null;
+
+    function showControls() {
+      $('controls').classList.add('show');
+      clearTimeout(hideTimer);
+      hideTimer = setTimeout(() => $('controls').classList.remove('show'), HIDE_MS);
+    }
+    function toast(text) {
+      $('toast').textContent = text;
+      $('toast').classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => $('toast').classList.remove('show'), 3000);
+    }
+
+    document.addEventListener('click', (e) => {
+      if (longPressed || e.target.closest('#controls')) return;
+      showControls();
       if (!wakeLock) keepAwake();
     });
+
+    // Girar: trava a orientação oposta à atual e guarda a escolha.
+    async function lockOrientation(target) {
+      await screen.orientation.lock(target);
+      store.set('orientation', target);
+    }
+    $('btn-rotate').addEventListener('click', async () => {
+      showControls();
+      const current = (screen.orientation && screen.orientation.type) || '';
+      const target = current.startsWith('landscape') ? 'portrait' : 'landscape';
+      try {
+        await lockOrientation(target);
+      } catch {
+        toast('Não foi possível girar. Use o app instalado ou ative a rotação automática.');
+      }
+    });
+    $('btn-refresh').addEventListener('click', refreshApp);
+
+    // Reaplica a orientação escolhida (só funciona onde o navegador permite).
+    const savedOrientation = store.get('orientation');
+    if (savedOrientation && screen.orientation && screen.orientation.lock) {
+      screen.orientation.lock(savedOrientation).catch(() => {});
+    }
 
     // ---- Início ----
     const cached = store.get('weather');
