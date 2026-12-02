@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>Time Display</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <style>
+    :root { --fg: #f2f2f2; --muted: #9a9a9a; --dim: #6a6a6a; }
+    * { box-sizing: border-box; margin: 0; }
+    html, body { height: 100%; background: #000; color: var(--fg); overflow: hidden;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+    main { height: 100%; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 4vmin; padding: 4vmin; transition: transform 1s; }
+    @media (orientation: landscape) { main { flex-direction: row; justify-content: space-around; } }
+    .clock, .weather { display: flex; flex-direction: column; align-items: center; text-align: center; }
+    #time { font-weight: 200; font-variant-numeric: tabular-nums; line-height: 1;
+      font-size: min(30vw, 55vh); }
+    @media (orientation: landscape) { #time { font-size: min(24vw, 55vh); } .detail { font-size: min(2.6vw, 6vh); } }
+    #date { color: var(--muted); font-size: min(5vw, 9vh); margin-top: 1vmin; }
+    #date::first-letter { text-transform: uppercase; }
+    #icon { font-size: min(14vw, 24vh); line-height: 1.1; }
+    #temp { font-weight: 200; font-size: min(12vw, 22vh); line-height: 1; }
+    .detail { color: var(--muted); font-size: min(4vw, 6vh); margin-top: 1vmin; }
+    #msg { color: var(--muted); font-size: min(4vw, 6vh); }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main id="content">
+    <div class="clock">
+      <div id="time">--:--</div>
+      <div id="date"></div>
+    </div>
+    <div class="weather">
+      <div id="weather" hidden>
+        <div id="icon"></div>
+        <div id="temp"></div>
+        <div id="desc" class="detail"></div>
+        <div id="feels" class="detail"></div>
+        <div id="range" class="detail"></div>
+      </div>
+      <div id="msg">Carregando clima…</div>
+    </div>
+  </main>
+
+  <script>
+    'use strict';
+
+    // ---- Relógio ----
+    const $ = (id) => document.getElementById(id);
+    const pad = (n) => String(n).padStart(2, '0');
+    const dateFmt = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+
+    function tick() {
+      const now = new Date();
+      $('time').textContent = pad(now.getHours()) + ':' + pad(now.getMinutes());
+      $('date').textContent = dateFmt.format(now);
+      shift(now);
+      setTimeout(tick, 1000 - now.getMilliseconds());
+    }
+
+    // Desloca o conteúdo alguns pixels a cada minuto contra burn-in em OLED.
+    let lastMinute = -1;
+    function shift(now) {
+      const m = now.getHours() * 60 + now.getMinutes();
+      if (m === lastMinute) return;
+      lastMinute = m;
+      const x = ((m * 7) % 21) - 10, y = ((m * 5) % 21) - 10;
+      $('content').style.transform = 'translate(' + x + 'px,' + y + 'px)';
+    }
+
+    // ---- Clima (Open-Meteo) ----
+    const WMO = {
+      0: ['☀️', 'Céu limpo', '🌙'], 1: ['🌤️', 'Predomínio de sol', '🌙'], 2: ['⛅', 'Parcialmente nublado'],
+      3: ['☁️', 'Nublado'], 45: ['🌫️', 'Neblina'], 48: ['🌫️', 'Neblina com geada'],
+      51: ['🌦️', 'Garoa fraca'], 53: ['🌦️', 'Garoa'], 55: ['🌦️', 'Garoa forte'],
+      56: ['🌧️', 'Garoa congelante'], 57: ['🌧️', 'Garoa congelante forte'],
+      61: ['🌧️', 'Chuva fraca'], 63: ['🌧️', 'Chuva'], 65: ['🌧️', 'Chuva forte'],
+      66: ['🌧️', 'Chuva congelante'], 67: ['🌧️', 'Chuva congelante forte'],
+      71: ['🌨️', 'Neve fraca'], 73: ['🌨️', 'Neve'], 75: ['❄️', 'Neve forte'], 77: ['❄️', 'Grãos de neve'],
+      80: ['🌦️', 'Pancadas de chuva fracas'], 81: ['🌧️', 'Pancadas de chuva'], 82: ['⛈️', 'Pancadas de chuva fortes'],
+      85: ['🌨️', 'Pancadas de neve'], 86: ['🌨️', 'Pancadas de neve fortes'],
+      95: ['⛈️', 'Trovoada'], 96: ['⛈️', 'Trovoada com granizo'], 99: ['⛈️', 'Trovoada com granizo forte'],
+    };
+    const REFRESH_MS = 15 * 60 * 1000;
+    const store = {
+      get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+      set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+    };
+
+    function showWeather(w) {
+      const info = WMO[w.code] || ['🌡️', 'Indisponível'];
+      $('icon').textContent = !w.isDay && info[2] ? info[2] : info[0];
+      $('temp').textContent = w.temp + '°';
+      $('desc').textContent = info[1];
+      $('feels').textContent = 'Sensação ' + w.feels + '°';
+      $('range').textContent = 'Mín ' + w.min + '° · Máx ' + w.max + '°';
+      $('weather').hidden = false;
+      $('msg').hidden = true;
+    }
+
+    function showMessage(text) {
+      if (!$('weather').hidden) return; // mantém o último clima válido na tela
+      $('msg').textContent = text;
+      $('msg').hidden = false;
+    }
+
+    function getPosition() {
+      return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) return reject(new Error('sem geolocalização'));
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: false, maximumAge: 60 * 60 * 1000, timeout: 20000,
+        });
+      });
+    }
+
+    async function loadWeather() {
+      try {
+        let loc = store.get('loc');
+        try {
+          const pos = await getPosition();
+          loc = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+          store.set('loc', loc);
+        } catch (err) {
+          if (!loc) {
+            showMessage(err && err.code === 1 ? 'Permita a localização para ver o clima' : 'Localização indisponível');
+            return;
+          }
+        }
+        const q = new URLSearchParams({
+          latitude: loc.lat, longitude: loc.lon,
+          current: 'temperature_2m,apparent_temperature,weather_code,is_day',
+          daily: 'temperature_2m_max,temperature_2m_min',
+          timezone: 'auto', forecast_days: 1,
+        });
+        const res = await fetch('https://api.open-meteo.com/v1/forecast?' + q);
+        if (!res.ok) throw new Error('Open-Meteo ' + res.status);
+        const d = await res.json();
+        const w = {
+          temp: Math.round(d.current.temperature_2m), feels: Math.round(d.current.apparent_temperature),
+          min: Math.round(d.daily.temperature_2m_min[0]), max: Math.round(d.daily.temperature_2m_max[0]),
+          code: d.current.weather_code, isDay: d.current.is_day === 1,
+        };
+        store.set('weather', w);
+        showWeather(w);
+      } catch {
+        const cached = store.get('weather');
+        if (cached) showWeather(cached); else showMessage('Clima indisponível');
+      }
+    }
+
+    // ---- Tela sempre ligada ----
+    let wakeLock = null;
+    async function keepAwake() {
+      if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+      try {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => { wakeLock = null; });
+      } catch {}
+    }
+    document.addEventListener('visibilitychange', keepAwake);
+
+    // Um toque pede tela cheia (fora do PWA instalado) e reforça o wake lock.
+    document.addEventListener('click', () => {
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+      if (!wakeLock) keepAwake();
+    });
+
+    // ---- Início ----
+    const cached = store.get('weather');
+    if (cached) showWeather(cached);
+    tick();
+    loadWeather();
+    setInterval(loadWeather, REFRESH_MS);
+    keepAwake();
+
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  </script>
+</body>
+</html>
