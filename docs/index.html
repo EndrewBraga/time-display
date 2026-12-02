@@ -8,30 +8,53 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <style>
-    :root { --fg: #f2f2f2; --muted: #9a9a9a; --dim: #6a6a6a; }
+    @font-face { font-family: 'Inter'; src: url(fonts/inter-latin-wght-normal.woff2) format('woff2');
+      font-weight: 100 900; font-style: normal; font-display: swap;
+      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+        U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+    :root { --fg: #f5f5f5; --soft: #c9c9c9; --muted: #8a8a8a; --dim: #5a5a5a; --line: #232323; }
     * { box-sizing: border-box; margin: 0; }
     html, body { height: 100%; background: #000; color: var(--fg); overflow: hidden;
-      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
       -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
     main { height: 100%; display: flex; flex-direction: column; align-items: center;
-      justify-content: center; gap: 4vmin; padding: 4vmin; transition: transform 1s; }
-    @media (orientation: landscape) { main { flex-direction: row; justify-content: space-around; } }
+      justify-content: center; gap: 5vh; padding: 5vmin; transition: transform 1s; }
+    .divider { background: var(--line); width: 28vw; height: 1px; flex: none; }
     .clock, .weather { display: flex; flex-direction: column; align-items: center; text-align: center; }
-    #time { font-weight: 200; font-variant-numeric: tabular-nums; line-height: 1;
-      font-size: min(30vw, 55vh); }
-    @media (orientation: landscape) { #time { font-size: min(24vw, 55vh); } .detail { font-size: min(2.6vw, 6vh); } }
-    #date { color: var(--muted); font-size: min(5vw, 9vh); margin-top: 1vmin; }
-    #date::first-letter { text-transform: uppercase; }
-    #icon { font-size: min(14vw, 24vh); line-height: 1.1; }
-    #temp { font-weight: 200; font-size: min(12vw, 22vh); line-height: 1; }
-    .detail { color: var(--muted); font-size: min(4vw, 6vh); margin-top: 1vmin; }
-    #msg { color: var(--muted); font-size: min(4vw, 6vh); }
+
+    #time { font-weight: 200; font-feature-settings: 'tnum'; line-height: 1; letter-spacing: -0.035em;
+      font-size: min(31vw, 40vh); white-space: nowrap; }
+    #time .colon { color: var(--dim); position: relative; top: -0.04em; margin: 0 0.02em; }
+    #date { color: var(--muted); font-weight: 400; text-transform: uppercase; letter-spacing: 0.14em;
+      font-size: min(3.6vw, 2.6vh); margin-top: 3.5vh; white-space: nowrap; }
+    #date .sep { color: var(--dim); margin: 0 0.5em; }
+
+    .weather { --s: min(7.6vw, 4.6vh); gap: calc(var(--s) * 0.35); }
+    #weather { display: flex; flex-direction: column; align-items: center; gap: calc(var(--s) * 0.35); }
+    .now { display: flex; align-items: center; gap: calc(var(--s) * 0.5); }
+    #icon svg { display: block; width: calc(var(--s) * 2.4); height: calc(var(--s) * 2.4); color: var(--fg); }
+    #temp { font-weight: 200; font-feature-settings: 'tnum'; line-height: 1; letter-spacing: -0.03em;
+      font-size: calc(var(--s) * 2.6); }
+    #desc { color: var(--soft); font-weight: 400; font-size: calc(var(--s) * 0.9); }
+    .detail { color: var(--muted); font-weight: 400; font-size: calc(var(--s) * 0.72); font-feature-settings: 'tnum'; }
+    #feels { margin-top: calc(var(--s) * 0.1); }
+    #msg { color: var(--muted); font-size: calc(var(--s) * 0.8); }
+
+    @media (orientation: landscape) {
+      main { flex-direction: row; justify-content: center; gap: 6vw; }
+      .divider { width: 1px; height: 42vh; }
+      #time { font-size: min(21vw, 46vh); }
+      #date { font-size: min(2.3vw, 4vh); margin-top: 4vh; }
+      .weather { --s: min(3.4vw, 7.2vh); }
+    }
+
     #controls { position: fixed; left: 0; right: 0; bottom: 6vh; display: flex; justify-content: center;
       flex-wrap: wrap; align-items: center; gap: 2vmin 3vmin; padding: 0 4vmin; opacity: 0; pointer-events: none; transition: opacity .25s; }
     #controls.show { opacity: 1; pointer-events: auto; }
     #controls button { min-height: 56px; padding: 0 22px; border: 1px solid #333; border-radius: 28px;
-      background: #1a1a1a; color: var(--fg); font: inherit; font-size: max(16px, min(3vw, 4.5vh)); }
+      background: #1a1a1a; color: var(--fg); font: inherit; font-weight: 500; font-size: max(16px, min(3vw, 4.5vh)); }
     #controls button:active { background: #2c2c2c; }
     #version { flex-basis: 100%; text-align: center; color: var(--dim); font-size: max(13px, min(2.2vw, 3.4vh)); }
     #toast { position: fixed; left: 50%; top: 5vh; transform: translateX(-50%); max-width: 90vw; padding: 10px 18px;
@@ -44,14 +67,17 @@
 <body>
   <main id="content">
     <div class="clock">
-      <div id="time">--:--</div>
+      <div id="time"><span id="hh">--</span><span class="colon">:</span><span id="mm">--</span></div>
       <div id="date"></div>
     </div>
+    <div class="divider"></div>
     <div class="weather">
       <div id="weather" hidden>
-        <div id="icon"></div>
-        <div id="temp"></div>
-        <div id="desc" class="detail"></div>
+        <div class="now">
+          <div id="icon"></div>
+          <div id="temp"></div>
+        </div>
+        <div id="desc"></div>
         <div id="feels" class="detail"></div>
         <div id="range" class="detail"></div>
       </div>
@@ -70,17 +96,19 @@
   <script>
     'use strict';
 
-    const VERSION = 'v9';
+    const VERSION = 'v10';
 
     // ---- Relógio ----
     const $ = (id) => document.getElementById(id);
     const pad = (n) => String(n).padStart(2, '0');
-    const dateFmt = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+    const weekdayFmt = new Intl.DateTimeFormat('pt-BR', { weekday: 'long' });
+    const dayFmt = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long' });
 
     function tick() {
       const now = new Date();
-      $('time').textContent = pad(now.getHours()) + ':' + pad(now.getMinutes());
-      $('date').textContent = dateFmt.format(now);
+      $('hh').textContent = pad(now.getHours());
+      $('mm').textContent = pad(now.getMinutes());
+      $('date').innerHTML = weekdayFmt.format(now) + '<span class="sep">·</span>' + dayFmt.format(now);
       shift(now);
       setTimeout(tick, 1000 - now.getMilliseconds());
     }
@@ -96,17 +124,46 @@
     }
 
     // ---- Clima (Open-Meteo) ----
+    // Ícones vetoriais (grade 24x24, traço fino para combinar com a hora).
+    const rays = (cx, cy, r1, r2, n, skip = []) => Array.from({ length: n }, (_, i) => {
+      if (skip.includes(i)) return '';
+      const a = (i * 2 * Math.PI) / n;
+      const f = (r) => [(cx + Math.cos(a) * r).toFixed(2), (cy + Math.sin(a) * r).toFixed(2)];
+      const [x1, y1] = f(r1), [x2, y2] = f(r2);
+      return `M${x1} ${y1}L${x2} ${y2}`;
+    }).join('');
+    const CLOUD = 'M7.5 18.5h9.2a3.8 3.8 0 0 0 .6-7.55 5.4 5.4 0 0 0-10.3 1.2A3.2 3.2 0 0 0 7.5 18.5z';
+    const MOON = 'M20 14.6A8 8 0 1 1 9.4 4a6.4 6.4 0 0 0 10.6 10.6z';
+    const cloudAt = (dx, dy, k = 1, fill = '#000') =>
+      `<path transform="translate(${dx} ${dy}) scale(${k})" d="${CLOUD}" fill="${fill}"/>`;
+    const ICONS = {
+      sun: `<circle cx="12" cy="12" r="4.2"/><path d="${rays(12, 12, 7.2, 9.6, 8)}"/>`,
+      moon: `<path d="${MOON}"/>`,
+      partly: `<circle cx="9" cy="8.8" r="3.2"/><path d="${rays(9, 8.8, 5.4, 6.9, 8, [0, 1, 2])}"/>${cloudAt(3.2, 2.6, 0.82)}`,
+      partlyNight: `<path transform="translate(1 .6) scale(.62)" d="${MOON}"/>${cloudAt(3.2, 2.6, 0.82)}`,
+      cloud: cloudAt(0, 0, 1, 'none'),
+      fog: `${cloudAt(0, -3.4, 1, 'none')}<path d="M5.5 18.2h13M8 21.2h8"/>`,
+      drizzle: `${cloudAt(0, -3.4, 1, 'none')}<path d="M9 18.6v.01M12 20.4v.01M15 18.6v.01" stroke-width="2.2"/>`,
+      rain: `${cloudAt(0, -3.4, 1, 'none')}<path d="M8.6 18l-1 2.8M12.6 18l-1 2.8M16.6 18l-1 2.8"/>`,
+      snow: `${cloudAt(0, -3.4, 1, 'none')}<path d="M8.5 18.6v.01M12 18.6v.01M15.5 18.6v.01M10.2 21.4v.01M13.8 21.4v.01" stroke-width="1.8"/>`,
+      thunder: `${cloudAt(0, -3.4, 1, 'none')}<path d="M12.8 14.6l-2.6 3.6h3l-1.8 3.4"/>`,
+    };
+    const NIGHT = { sun: 'moon', partly: 'partlyNight' };
+    const svg = (name) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="0.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
+
+    // Códigos WMO da Open-Meteo: [ícone, texto de dia, texto de noite (opcional)]
     const WMO = {
-      0: ['☀️', 'Céu limpo', '🌙', 'Noite limpa'], 1: ['🌤️', 'Predomínio de sol', '🌙', 'Poucas nuvens'], 2: ['⛅', 'Parcialmente nublado'],
-      3: ['☁️', 'Nublado'], 45: ['🌫️', 'Neblina'], 48: ['🌫️', 'Neblina com geada'],
-      51: ['🌦️', 'Garoa fraca'], 53: ['🌦️', 'Garoa'], 55: ['🌦️', 'Garoa forte'],
-      56: ['🌧️', 'Garoa congelante'], 57: ['🌧️', 'Garoa congelante forte'],
-      61: ['🌧️', 'Chuva fraca'], 63: ['🌧️', 'Chuva'], 65: ['🌧️', 'Chuva forte'],
-      66: ['🌧️', 'Chuva congelante'], 67: ['🌧️', 'Chuva congelante forte'],
-      71: ['🌨️', 'Neve fraca'], 73: ['🌨️', 'Neve'], 75: ['❄️', 'Neve forte'], 77: ['❄️', 'Grãos de neve'],
-      80: ['🌦️', 'Pancadas de chuva fracas'], 81: ['🌧️', 'Pancadas de chuva'], 82: ['⛈️', 'Pancadas de chuva fortes'],
-      85: ['🌨️', 'Pancadas de neve'], 86: ['🌨️', 'Pancadas de neve fortes'],
-      95: ['⛈️', 'Trovoada'], 96: ['⛈️', 'Trovoada com granizo'], 99: ['⛈️', 'Trovoada com granizo forte'],
+      0: ['sun', 'Céu limpo', 'Noite limpa'], 1: ['partly', 'Predomínio de sol', 'Poucas nuvens'],
+      2: ['partly', 'Parcialmente nublado'], 3: ['cloud', 'Nublado'],
+      45: ['fog', 'Neblina'], 48: ['fog', 'Neblina com geada'],
+      51: ['drizzle', 'Garoa fraca'], 53: ['drizzle', 'Garoa'], 55: ['drizzle', 'Garoa forte'],
+      56: ['drizzle', 'Garoa congelante'], 57: ['drizzle', 'Garoa congelante forte'],
+      61: ['rain', 'Chuva fraca'], 63: ['rain', 'Chuva'], 65: ['rain', 'Chuva forte'],
+      66: ['rain', 'Chuva congelante'], 67: ['rain', 'Chuva congelante forte'],
+      71: ['snow', 'Neve fraca'], 73: ['snow', 'Neve'], 75: ['snow', 'Neve forte'], 77: ['snow', 'Grãos de neve'],
+      80: ['rain', 'Pancadas de chuva fracas'], 81: ['rain', 'Pancadas de chuva'], 82: ['rain', 'Pancadas de chuva fortes'],
+      85: ['snow', 'Pancadas de neve'], 86: ['snow', 'Pancadas de neve fortes'],
+      95: ['thunder', 'Trovoada'], 96: ['thunder', 'Trovoada com granizo'], 99: ['thunder', 'Trovoada com granizo forte'],
     };
     const REFRESH_MS = 15 * 60 * 1000;
     const store = {
@@ -115,11 +172,12 @@
     };
 
     function showWeather(w) {
-      const info = WMO[w.code] || ['🌡️', 'Indisponível'];
-      const night = !w.isDay && info[2];
-      $('icon').textContent = night ? info[2] : info[0];
+      const info = WMO[w.code] || ['cloud', 'Indisponível'];
+      const night = !w.isDay;
+      const icon = night && NIGHT[info[0]] ? NIGHT[info[0]] : info[0];
+      $('icon').innerHTML = svg(icon);
       $('temp').textContent = w.temp + '°';
-      $('desc').textContent = night ? info[3] : info[1];
+      $('desc').textContent = night && info[2] ? info[2] : info[1];
       $('feels').textContent = 'Sensação ' + w.feels + '°';
       $('range').textContent = 'Mín ' + w.min + '° · Máx ' + w.max + '°';
       $('weather').hidden = false;
