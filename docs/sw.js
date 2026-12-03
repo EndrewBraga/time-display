@@ -1,6 +1,11 @@
 // Cache apenas do "casco" do app. O clima nunca passa pelo cache.
-const CACHE = 'time-display-v3';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'fonts/inter-latin-wght-normal.woff2'];
+const CACHE = 'time-display-v4';
+const SHELL = [
+  './', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest',
+  'icons/icon-192.png', 'icons/icon-512.png',
+  'fonts/inter-latin-wght-normal.woff2', 'fonts/orbitron-latin-wght-normal.woff2',
+  'fonts/oswald-latin-wght-normal.woff2', 'fonts/jetbrains-mono-latin-wght-normal.woff2',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)));
