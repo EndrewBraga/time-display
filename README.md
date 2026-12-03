@@ -5,6 +5,13 @@ Duas versões:
 - **PWA** (`docs/`): HTML/JS puro, instala pelo Chrome. Recomendada.
 - **App Expo** (raiz): versão nativa Android, gera APK via EAS.
 
+## PWA: uso
+Toque na tela para mostrar a barra: **Ajustes**, **Girar tela**, **Tela cheia** e **Atualizar** (mostra também a versão). Segurar a tela por 2 s também atualiza.
+
+**Ajustes** (salvos no aparelho): mostrar ou ocultar data, clima, detalhes e segundos; formato 12 h/24 h; atalho "Só o relógio"; cores da hora e dos textos; fonte (Inter, Orbitron, Oswald, JetBrains Mono) e espessura; disposição (automática, empilhada, lado a lado); tamanho e brilho; deslocamento anti-burn-in; restaurar padrão.
+
+Arquivos: `docs/index.html` (estrutura), `docs/style.css`, `docs/app.js`, `docs/sw.js` (cache offline) e `docs/fonts/` (fontes com licença OFL).
+
 ## PWA: publicar e instalar
 1. No GitHub: Settings → Pages → Source: *Deploy from a branch* → branch escolhida, pasta `/docs`.
 2. No celular, abra `https://<usuario>.github.io/time-display/` no Chrome.

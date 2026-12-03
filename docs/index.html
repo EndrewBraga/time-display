@@ -9,69 +9,16 @@
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <style>
-    @font-face { font-family: 'Inter'; src: url(fonts/inter-latin-wght-normal.woff2) format('woff2');
-      font-weight: 100 900; font-style: normal; font-display: swap;
-      unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
-        U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-    :root { --fg: #f5f5f5; --soft: #c9c9c9; --muted: #8a8a8a; --dim: #5a5a5a; --line: #232323; }
-    * { box-sizing: border-box; margin: 0; }
-    html, body { height: 100%; background: #000; color: var(--fg); overflow: hidden;
-      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-      -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
-    main { height: 100%; display: flex; flex-direction: column; align-items: center;
-      justify-content: center; gap: 5vh; padding: 5vmin; transition: transform 1s; }
-    .divider { background: var(--line); width: 28vw; height: 1px; flex: none; }
-    .clock, .weather { display: flex; flex-direction: column; align-items: center; text-align: center; }
-
-    #time { font-weight: 200; font-feature-settings: 'tnum'; line-height: 1; letter-spacing: -0.035em;
-      font-size: min(31vw, 40vh); white-space: nowrap; }
-    #time .colon { color: var(--dim); position: relative; top: -0.04em; margin: 0 0.02em; }
-    #date { color: var(--muted); font-weight: 400; text-transform: uppercase; letter-spacing: 0.14em;
-      font-size: min(3.6vw, 2.6vh); margin-top: 3.5vh; white-space: nowrap; }
-    #date .sep { color: var(--dim); margin: 0 0.5em; }
-
-    .weather { --s: min(7.6vw, 4.6vh); gap: calc(var(--s) * 0.35); }
-    #weather { display: flex; flex-direction: column; align-items: center; gap: calc(var(--s) * 0.35); }
-    .now { display: flex; align-items: center; gap: calc(var(--s) * 0.5); }
-    #icon svg { display: block; width: calc(var(--s) * 2.4); height: calc(var(--s) * 2.4); color: var(--fg); }
-    #temp { font-weight: 200; font-feature-settings: 'tnum'; line-height: 1; letter-spacing: -0.03em;
-      font-size: calc(var(--s) * 2.6); }
-    #desc { color: var(--soft); font-weight: 400; font-size: calc(var(--s) * 0.9); }
-    .detail { color: var(--muted); font-weight: 400; font-size: calc(var(--s) * 0.72); font-feature-settings: 'tnum'; }
-    #feels { margin-top: calc(var(--s) * 0.1); }
-    #msg { color: var(--muted); font-size: calc(var(--s) * 0.8); }
-
-    @media (orientation: landscape) {
-      main { flex-direction: row; justify-content: center; gap: 6vw; }
-      .divider { width: 1px; height: 42vh; }
-      #time { font-size: min(21vw, 46vh); }
-      #date { font-size: min(2.3vw, 4vh); margin-top: 4vh; }
-      .weather { --s: min(3.4vw, 7.2vh); }
-    }
-
-    #controls { position: fixed; left: 0; right: 0; bottom: 6vh; display: flex; justify-content: center;
-      flex-wrap: wrap; align-items: center; gap: 2vmin 3vmin; padding: 0 4vmin; opacity: 0; pointer-events: none; transition: opacity .25s; }
-    #controls.show { opacity: 1; pointer-events: auto; }
-    #controls button { min-height: 56px; padding: 0 22px; border: 1px solid #333; border-radius: 28px;
-      background: #1a1a1a; color: var(--fg); font: inherit; font-weight: 500; font-size: max(16px, min(3vw, 4.5vh)); }
-    #controls button:active { background: #2c2c2c; }
-    #version { flex-basis: 100%; text-align: center; color: var(--dim); font-size: max(13px, min(2.2vw, 3.4vh)); }
-    #toast { position: fixed; left: 50%; top: 5vh; transform: translateX(-50%); max-width: 90vw; padding: 10px 18px;
-      border-radius: 20px; background: #1a1a1a; color: var(--muted); font-size: max(14px, min(2.6vw, 4vh));
-      text-align: center; opacity: 0; pointer-events: none; transition: opacity .25s; }
-    #toast.show { opacity: 1; }
-    [hidden] { display: none !important; }
-  </style>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <main id="content">
+  <main id="content" data-eff="stack">
     <div class="clock">
-      <div id="time"><span id="hh">--</span><span class="colon">:</span><span id="mm">--</span></div>
+      <div id="time"><span id="hh">--</span><span class="colon">:</span><span id="mm">--</span><span id="ss" class="small" hidden></span><span id="ampm" class="small" hidden></span></div>
       <div id="date"></div>
     </div>
-    <div class="divider"></div>
-    <div class="weather">
+    <div id="divider" class="divider"></div>
+    <div id="weatherCol" class="weather">
       <div id="weather" hidden>
         <div class="now">
           <div id="icon"></div>
@@ -86,6 +33,7 @@
   </main>
 
   <div id="controls">
+    <button id="btn-settings" type="button">⚙ Ajustes</button>
     <button id="btn-rotate" type="button">🔄 Girar tela</button>
     <button id="btn-fullscreen" type="button">⛶ Tela cheia</button>
     <button id="btn-refresh" type="button">⟳ Atualizar</button>
@@ -93,266 +41,13 @@
   </div>
   <div id="toast"></div>
 
-  <script>
-    'use strict';
+  <div id="settings" hidden>
+    <div class="sheet" role="dialog" aria-label="Ajustes">
+      <div class="sheet-head"><h2>Ajustes</h2><button id="set-close" class="close" type="button">Fechar</button></div>
+      <div id="set-body"></div>
+    </div>
+  </div>
 
-    const VERSION = 'v10';
-
-    // ---- Relógio ----
-    const $ = (id) => document.getElementById(id);
-    const pad = (n) => String(n).padStart(2, '0');
-    const weekdayFmt = new Intl.DateTimeFormat('pt-BR', { weekday: 'long' });
-    const dayFmt = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long' });
-
-    function tick() {
-      const now = new Date();
-      $('hh').textContent = pad(now.getHours());
-      $('mm').textContent = pad(now.getMinutes());
-      $('date').innerHTML = weekdayFmt.format(now) + '<span class="sep">·</span>' + dayFmt.format(now);
-      shift(now);
-      setTimeout(tick, 1000 - now.getMilliseconds());
-    }
-
-    // Desloca o conteúdo alguns pixels a cada minuto contra burn-in em OLED.
-    let lastMinute = -1;
-    function shift(now) {
-      const m = now.getHours() * 60 + now.getMinutes();
-      if (m === lastMinute) return;
-      lastMinute = m;
-      const x = ((m * 7) % 21) - 10, y = ((m * 5) % 21) - 10;
-      $('content').style.transform = 'translate(' + x + 'px,' + y + 'px)';
-    }
-
-    // ---- Clima (Open-Meteo) ----
-    // Ícones vetoriais (grade 24x24, traço fino para combinar com a hora).
-    const rays = (cx, cy, r1, r2, n, skip = []) => Array.from({ length: n }, (_, i) => {
-      if (skip.includes(i)) return '';
-      const a = (i * 2 * Math.PI) / n;
-      const f = (r) => [(cx + Math.cos(a) * r).toFixed(2), (cy + Math.sin(a) * r).toFixed(2)];
-      const [x1, y1] = f(r1), [x2, y2] = f(r2);
-      return `M${x1} ${y1}L${x2} ${y2}`;
-    }).join('');
-    const CLOUD = 'M7.5 18.5h9.2a3.8 3.8 0 0 0 .6-7.55 5.4 5.4 0 0 0-10.3 1.2A3.2 3.2 0 0 0 7.5 18.5z';
-    const MOON = 'M20 14.6A8 8 0 1 1 9.4 4a6.4 6.4 0 0 0 10.6 10.6z';
-    const cloudAt = (dx, dy, k = 1, fill = '#000') =>
-      `<path transform="translate(${dx} ${dy}) scale(${k})" d="${CLOUD}" fill="${fill}"/>`;
-    const ICONS = {
-      sun: `<circle cx="12" cy="12" r="4.2"/><path d="${rays(12, 12, 7.2, 9.6, 8)}"/>`,
-      moon: `<path d="${MOON}"/>`,
-      partly: `<circle cx="9" cy="8.8" r="3.2"/><path d="${rays(9, 8.8, 5.4, 6.9, 8, [0, 1, 2])}"/>${cloudAt(3.2, 2.6, 0.82)}`,
-      partlyNight: `<path transform="translate(1 .6) scale(.62)" d="${MOON}"/>${cloudAt(3.2, 2.6, 0.82)}`,
-      cloud: cloudAt(0, 0, 1, 'none'),
-      fog: `${cloudAt(0, -3.4, 1, 'none')}<path d="M5.5 18.2h13M8 21.2h8"/>`,
-      drizzle: `${cloudAt(0, -3.4, 1, 'none')}<path d="M9 18.6v.01M12 20.4v.01M15 18.6v.01" stroke-width="2.2"/>`,
-      rain: `${cloudAt(0, -3.4, 1, 'none')}<path d="M8.6 18l-1 2.8M12.6 18l-1 2.8M16.6 18l-1 2.8"/>`,
-      snow: `${cloudAt(0, -3.4, 1, 'none')}<path d="M8.5 18.6v.01M12 18.6v.01M15.5 18.6v.01M10.2 21.4v.01M13.8 21.4v.01" stroke-width="1.8"/>`,
-      thunder: `${cloudAt(0, -3.4, 1, 'none')}<path d="M12.8 14.6l-2.6 3.6h3l-1.8 3.4"/>`,
-    };
-    const NIGHT = { sun: 'moon', partly: 'partlyNight' };
-    const svg = (name) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="0.95" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name]}</svg>`;
-
-    // Códigos WMO da Open-Meteo: [ícone, texto de dia, texto de noite (opcional)]
-    const WMO = {
-      0: ['sun', 'Céu limpo', 'Noite limpa'], 1: ['partly', 'Predomínio de sol', 'Poucas nuvens'],
-      2: ['partly', 'Parcialmente nublado'], 3: ['cloud', 'Nublado'],
-      45: ['fog', 'Neblina'], 48: ['fog', 'Neblina com geada'],
-      51: ['drizzle', 'Garoa fraca'], 53: ['drizzle', 'Garoa'], 55: ['drizzle', 'Garoa forte'],
-      56: ['drizzle', 'Garoa congelante'], 57: ['drizzle', 'Garoa congelante forte'],
-      61: ['rain', 'Chuva fraca'], 63: ['rain', 'Chuva'], 65: ['rain', 'Chuva forte'],
-      66: ['rain', 'Chuva congelante'], 67: ['rain', 'Chuva congelante forte'],
-      71: ['snow', 'Neve fraca'], 73: ['snow', 'Neve'], 75: ['snow', 'Neve forte'], 77: ['snow', 'Grãos de neve'],
-      80: ['rain', 'Pancadas de chuva fracas'], 81: ['rain', 'Pancadas de chuva'], 82: ['rain', 'Pancadas de chuva fortes'],
-      85: ['snow', 'Pancadas de neve'], 86: ['snow', 'Pancadas de neve fortes'],
-      95: ['thunder', 'Trovoada'], 96: ['thunder', 'Trovoada com granizo'], 99: ['thunder', 'Trovoada com granizo forte'],
-    };
-    const REFRESH_MS = 15 * 60 * 1000;
-    const store = {
-      get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
-      set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
-    };
-
-    function showWeather(w) {
-      const info = WMO[w.code] || ['cloud', 'Indisponível'];
-      const night = !w.isDay;
-      const icon = night && NIGHT[info[0]] ? NIGHT[info[0]] : info[0];
-      $('icon').innerHTML = svg(icon);
-      $('temp').textContent = w.temp + '°';
-      $('desc').textContent = night && info[2] ? info[2] : info[1];
-      $('feels').textContent = 'Sensação ' + w.feels + '°';
-      $('range').textContent = 'Mín ' + w.min + '° · Máx ' + w.max + '°';
-      $('weather').hidden = false;
-      $('msg').hidden = true;
-    }
-
-    function showMessage(text) {
-      if (!$('weather').hidden) return; // mantém o último clima válido na tela
-      $('msg').textContent = text;
-      $('msg').hidden = false;
-    }
-
-    function getPosition() {
-      return new Promise((resolve, reject) => {
-        if (!navigator.geolocation) return reject(new Error('sem geolocalização'));
-        navigator.geolocation.getCurrentPosition(resolve, reject, {
-          enableHighAccuracy: false, maximumAge: 60 * 60 * 1000, timeout: 20000,
-        });
-      });
-    }
-
-    async function loadWeather() {
-      try {
-        let loc = store.get('loc');
-        try {
-          const pos = await getPosition();
-          loc = { lat: pos.coords.latitude, lon: pos.coords.longitude };
-          store.set('loc', loc);
-        } catch (err) {
-          if (!loc) {
-            showMessage(err && err.code === 1 ? 'Permita a localização para ver o clima' : 'Localização indisponível');
-            return;
-          }
-        }
-        const q = new URLSearchParams({
-          latitude: loc.lat, longitude: loc.lon,
-          current: 'temperature_2m,apparent_temperature,weather_code,is_day',
-          daily: 'temperature_2m_max,temperature_2m_min',
-          timezone: 'auto', forecast_days: 1,
-        });
-        const res = await fetch('https://api.open-meteo.com/v1/forecast?' + q);
-        if (!res.ok) throw new Error('Open-Meteo ' + res.status);
-        const d = await res.json();
-        const w = {
-          temp: Math.round(d.current.temperature_2m), feels: Math.round(d.current.apparent_temperature),
-          min: Math.round(d.daily.temperature_2m_min[0]), max: Math.round(d.daily.temperature_2m_max[0]),
-          code: d.current.weather_code, isDay: d.current.is_day === 1,
-        };
-        store.set('weather', w);
-        showWeather(w);
-      } catch {
-        const cached = store.get('weather');
-        if (cached) showWeather(cached); else showMessage('Clima indisponível');
-      }
-    }
-
-    // ---- Tela sempre ligada ----
-    let wakeLock = null;
-    async function keepAwake() {
-      if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
-      try {
-        wakeLock = await navigator.wakeLock.request('screen');
-        wakeLock.addEventListener('release', () => { wakeLock = null; });
-      } catch {}
-    }
-    document.addEventListener('visibilitychange', keepAwake);
-
-    // Toque longo (2 s) busca a versão nova e recarrega o app.
-    const LONG_PRESS_MS = 2000, MOVE_TOLERANCE = 12;
-    let pressTimer = null, pressStart = null, longPressed = false;
-
-    async function refreshApp() {
-      $('version').textContent = 'Atualizando…';
-      try {
-        const reg = await navigator.serviceWorker.getRegistration();
-        if (reg) await reg.update();
-      } catch {}
-      location.reload();
-    }
-    function cancelPress() { clearTimeout(pressTimer); pressTimer = null; }
-
-    document.addEventListener('pointerdown', (e) => {
-      if (e.target.closest('#controls')) return;
-      longPressed = false;
-      pressStart = { x: e.clientX, y: e.clientY };
-      cancelPress();
-      pressTimer = setTimeout(() => { longPressed = true; refreshApp(); }, LONG_PRESS_MS);
-    });
-    document.addEventListener('pointermove', (e) => {
-      if (pressTimer && Math.hypot(e.clientX - pressStart.x, e.clientY - pressStart.y) > MOVE_TOLERANCE) cancelPress();
-    });
-    ['pointerup', 'pointercancel'].forEach((t) => document.addEventListener(t, cancelPress));
-    document.addEventListener('contextmenu', (e) => e.preventDefault());
-
-    // ---- Controles ocultos ----
-    // Um toque mostra os botões por 4 s e reforça o wake lock. Não usamos requestFullscreen:
-    // a tela cheia vem do manifest no app instalado (evita o aviso do Chrome a cada toque).
-    const HIDE_MS = 4000;
-    let hideTimer = null, toastTimer = null;
-
-    function showControls() {
-      $('controls').classList.add('show');
-      clearTimeout(hideTimer);
-      hideTimer = setTimeout(() => $('controls').classList.remove('show'), HIDE_MS);
-    }
-    function toast(text) {
-      $('toast').textContent = text;
-      $('toast').classList.add('show');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => $('toast').classList.remove('show'), 3000);
-    }
-
-    document.addEventListener('click', (e) => {
-      if (longPressed || e.target.closest('#controls')) return;
-      showControls();
-      if (!wakeLock) keepAwake();
-    });
-
-    // Girar: trava a orientação oposta à atual e guarda a escolha.
-    async function lockOrientation(target) {
-      await screen.orientation.lock(target);
-      store.set('orientation', target);
-    }
-    $('btn-rotate').addEventListener('click', async () => {
-      showControls();
-      const current = (screen.orientation && screen.orientation.type) || '';
-      const target = current.startsWith('landscape') ? 'portrait' : 'landscape';
-      try {
-        await lockOrientation(target);
-      } catch {
-        toast('Não foi possível girar. Use o app instalado ou ative a rotação automática.');
-      }
-    });
-    // Tela cheia: só por toque neste botão (o Chrome exige gesto e mostra um aviso ao entrar).
-    // Útil quando o gesto de voltar tira o app da tela cheia.
-    $('btn-fullscreen').addEventListener('click', async () => {
-      showControls();
-      try {
-        if (document.fullscreenElement) await document.exitFullscreen();
-        else await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
-      } catch {
-        toast('Tela cheia indisponível neste modo.');
-      }
-    });
-    document.addEventListener('fullscreenchange', () => {
-      $('btn-fullscreen').textContent = document.fullscreenElement ? '⛶ Sair da tela cheia' : '⛶ Tela cheia';
-    });
-    $('btn-refresh').addEventListener('click', refreshApp);
-
-    // Reaplica a orientação escolhida (só funciona onde o navegador permite).
-    const savedOrientation = store.get('orientation');
-    if (savedOrientation && screen.orientation && screen.orientation.lock) {
-      screen.orientation.lock(savedOrientation).catch(() => {});
-    }
-
-    // ---- Início ----
-    const cached = store.get('weather');
-    if (cached) showWeather(cached);
-    $('version').textContent = VERSION;
-    tick();
-    loadWeather();
-    setInterval(loadWeather, REFRESH_MS);
-    keepAwake();
-
-    // Atualização automática: busca versão nova ao voltar para o app e recarrega quando ela assume.
-    if ('serviceWorker' in navigator) {
-      const hadController = !!navigator.serviceWorker.controller;
-      navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) location.reload(); });
-      navigator.serviceWorker.register('sw.js').then((reg) => {
-        document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'visible') reg.update().catch(() => {});
-        });
-        setInterval(() => reg.update().catch(() => {}), 60 * 60 * 1000);
-      }).catch(() => {});
-    }
-  </script>
+  <script src="app.js"></script>
 </body>
 </html>
