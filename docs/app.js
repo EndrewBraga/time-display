@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION = 'v12';
+const VERSION = 'v13';
 const $ = (id) => document.getElementById(id);
 const pad = (n) => String(n).padStart(2, '0');
 const store = {
@@ -449,7 +449,27 @@ loadWeather();
 setInterval(loadWeather, REFRESH_MS);
 keepAwake();
 
-// Atualização automática: busca versão nova ao voltar para o app e recarrega quando ela assume.
+// Compara a versão publicada com a que está rodando. Não depende de o sw.js mudar:
+// um app que fica ligado dias seguidos nunca recarrega sozinho, então conferimos aqui.
+const UPDATE_CHECK_MS = 15 * 60 * 1000;
+async function checkForUpdate() {
+  try {
+    const last = store.get('lastAutoUpdate') || 0;
+    if (Date.now() - last < 5 * 60 * 1000) return; // evita laço de recarga se o servidor servir versões misturadas
+    const res = await fetch('app.js', { cache: 'no-store' });
+    const published = /const VERSION = '([^']+)'/.exec(await res.text());
+    if (published && published[1] !== VERSION) {
+      store.set('lastAutoUpdate', Date.now());
+      refreshApp();
+    }
+  } catch {}
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') checkForUpdate();
+});
+setInterval(checkForUpdate, UPDATE_CHECK_MS);
+
+// Atualização automática do service worker: busca versão nova ao voltar para o app e recarrega quando ela assume.
 if ('serviceWorker' in navigator) {
   const hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) location.reload(); });
