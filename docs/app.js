@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION = 'v15';
+const VERSION = 'v16';
 const $ = (id) => document.getElementById(id);
 const pad = (n) => String(n).padStart(2, '0');
 const store = {
@@ -41,7 +41,7 @@ let settings = sanitize(store.get('settings'));
 // Tamanho estável da janela. Ao puxar a barra de notificações o Android encolhe a janela por
 // instantes; o conteúdo usa o maior tamanho já visto (unidades --vw/--vh/--vmin) para não
 // redimensionar. Uma janela menor só é adotada se durar (ex.: redimensionar no computador).
-const stable = { w: innerWidth, h: innerHeight };
+const stable = { w: innerWidth, h: innerHeight, top: window.screenY || 0 };
 let shrinkTimer = null;
 const SHRINK_ADOPT_MS = 10000;
 
@@ -53,19 +53,33 @@ function applyStable() {
 }
 function updateStable() {
   clearTimeout(shrinkTimer);
-  const w = innerWidth, h = innerHeight;
+  const w = innerWidth, h = innerHeight, top = window.screenY || 0;
   if ((w > h) !== (stable.w > stable.h)) {          // girou a tela: adota na hora
-    stable.w = w; stable.h = h;
+    Object.assign(stable, { w, h, top });
   } else {
+    if (w > stable.w || h > stable.h) stable.top = top;  // janela cresceu: guarda a posição de referência
     stable.w = Math.max(stable.w, w); stable.h = Math.max(stable.h, h);
     if (w < stable.w || h < stable.h) {
       shrinkTimer = setTimeout(() => {
-        stable.w = innerWidth; stable.h = innerHeight;
-        applyStable(); updateLayout(); fit();
+        Object.assign(stable, { w: innerWidth, h: innerHeight, top: window.screenY || 0 });
+        applyStable(); updateLayout(); fit(); compensate();
       }, SHRINK_ADOPT_MS);
     }
   }
   applyStable();
+}
+
+// Quando as barras do sistema empurram a janela, devolve o conteúdo ao mesmo lugar da tela.
+// Usa window.screenY; se o navegador não informar mudança de posição, não faz nada.
+function compensate() {
+  const top = window.screenY || 0;
+  const dy = top !== stable.top ? stable.top + stable.h / 2 - (top + innerHeight / 2) : 0;
+  document.documentElement.style.setProperty('--dy', dy.toFixed(1) + 'px');
+  showDiag();
+}
+function showDiag() {
+  // Linha de diagnóstico na barra de controles: versão, tamanho da janela e posição (y).
+  $('version').textContent = `${VERSION} · ${innerWidth}×${innerHeight} · y${window.screenY || 0}`;
 }
 
 // Disposição efetiva: "auto" vira lado a lado em paisagem e empilhado em retrato.
@@ -403,6 +417,7 @@ const HIDE_MS = 4000;
 let hideTimer = null, toastTimer = null;
 
 function showControls() {
+  showDiag();
   $('controls').classList.add('show');
   clearTimeout(hideTimer);
   hideTimer = setTimeout(() => $('controls').classList.remove('show'), HIDE_MS);
@@ -471,11 +486,14 @@ buildSettings();
 syncUI();
 applyStable();
 apply();
-addEventListener('resize', () => { updateStable(); updateLayout(); fit(); });
+addEventListener('resize', () => {
+  updateStable(); updateLayout(); fit(); compensate();
+  setTimeout(compensate, 300); // screenY pode atualizar depois do evento de resize
+});
 if (document.fonts) document.fonts.addEventListener('loadingdone', fit);
 const cached = store.get('weather');
 if (cached) showWeather(cached);
-$('version').textContent = VERSION;
+showDiag();
 tick();
 loadWeather();
 setInterval(loadWeather, REFRESH_MS);

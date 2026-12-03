@@ -22,7 +22,8 @@
 html, body { height: 100%; background: #000; color: var(--fg); overflow: hidden; font-family: var(--font);
   -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 main { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: calc(5 * var(--vh)); padding: calc(5 * var(--vmin)); transition: transform 1s; }
+  gap: calc(5 * var(--vh)); padding: calc(5 * var(--vmin)); transition: transform 1s;
+  translate: 0 var(--dy, 0px); /* compensação das barras do sistema (app.js: compensate) */ }
 .divider { background: color-mix(in srgb, var(--text) 25%, #000); width: calc(28 * var(--vw)); height: 1px; flex: none; }
 .clock, .weather { display: flex; flex-direction: column; align-items: center; text-align: center; }
 
