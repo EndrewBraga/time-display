@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION = 'v11';
+const VERSION = 'v12';
 const $ = (id) => document.getElementById(id);
 const pad = (n) => String(n).padStart(2, '0');
 const store = {
@@ -376,6 +376,10 @@ function showControls() {
   clearTimeout(hideTimer);
   hideTimer = setTimeout(() => $('controls').classList.remove('show'), HIDE_MS);
 }
+function hideControls() {
+  clearTimeout(hideTimer);
+  $('controls').classList.remove('show');
+}
 function toast(text) {
   $('toast').textContent = text;
   $('toast').classList.add('show');
@@ -385,7 +389,9 @@ function toast(text) {
 
 document.addEventListener('click', (e) => {
   if (longPressed || e.target.closest('#controls, #settings')) return;
-  showControls();
+  // Um toque alterna: mostra a barra; outro toque a esconde.
+  if ($('controls').classList.contains('show')) hideControls();
+  else showControls();
   if (!wakeLock) keepAwake();
 });
 
