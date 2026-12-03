@@ -14,26 +14,28 @@
   --fg: #f5f5f5; --text: #8a8a8a;
   --font: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --w: 200; --scale: 1; --fit: 1;
+  /* Unidades estáveis (app.js: updateStable): não mudam quando barras do sistema encolhem a janela */
+  --vw: 1vw; --vh: 1vh; --vmin: 1vmin;
   color-scheme: dark; /* impede escurecimento forçado pelo navegador */
 }
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; background: #000; color: var(--fg); overflow: hidden; font-family: var(--font);
   -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
 main { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 5vh; padding: 5vmin; transition: transform 1s; }
-.divider { background: color-mix(in srgb, var(--text) 25%, #000); width: 28vw; height: 1px; flex: none; }
+  gap: calc(5 * var(--vh)); padding: calc(5 * var(--vmin)); transition: transform 1s; }
+.divider { background: color-mix(in srgb, var(--text) 25%, #000); width: calc(28 * var(--vw)); height: 1px; flex: none; }
 .clock, .weather { display: flex; flex-direction: column; align-items: center; text-align: center; }
 
 #time { font-weight: var(--w); font-feature-settings: 'tnum'; line-height: 1; letter-spacing: -0.035em;
-  font-size: calc(min(31vw, 40vh) * var(--scale) * var(--fit)); white-space: nowrap; }
+  font-size: calc(min(calc(31 * var(--vw)), calc(40 * var(--vh))) * var(--scale) * var(--fit)); white-space: nowrap; }
 #time .colon { color: color-mix(in srgb, var(--fg) 38%, #000); position: relative; top: -0.04em; margin: 0 0.02em; }
 #time .small { font-size: 0.3em; letter-spacing: 0; margin-left: 0.3em; font-weight: 400;
   color: color-mix(in srgb, var(--fg) 55%, #000); }
 #date { color: var(--text); font-weight: 400; text-transform: uppercase; letter-spacing: 0.14em;
-  font-size: min(3.6vw, 2.6vh); margin-top: 3.5vh; max-width: 90vw; text-wrap: balance; }
+  font-size: min(calc(3.6 * var(--vw)), calc(2.6 * var(--vh))); margin-top: calc(3.5 * var(--vh)); max-width: calc(90 * var(--vw)); text-wrap: balance; }
 #date .sep { color: color-mix(in srgb, var(--text) 50%, #000); margin: 0 0.5em; }
 
-.weather { --s: min(7.6vw, 4.6vh); gap: calc(var(--s) * 0.35); }
+.weather { --s: min(calc(7.6 * var(--vw)), calc(4.6 * var(--vh))); gap: calc(var(--s) * 0.35); }
 #weather { display: flex; flex-direction: column; align-items: center; gap: calc(var(--s) * 0.35); }
 .now { display: flex; align-items: center; gap: calc(var(--s) * 0.5); }
 #icon svg { display: block; width: calc(var(--s) * 2.4); height: calc(var(--s) * 2.4); color: var(--fg); }
@@ -45,11 +47,11 @@ main { height: 100%; display: flex; flex-direction: column; align-items: center;
 #msg { color: var(--text); font-size: calc(var(--s) * 0.8); }
 
 /* Disposição lado a lado (automática em paisagem, ou escolhida nos Ajustes) */
-main[data-eff='side'] { flex-direction: row; justify-content: center; gap: 6vw; }
-main[data-eff='side'] .divider { width: 1px; height: 42vh; }
-main[data-eff='side'] #time { font-size: calc(min(21vw, 46vh) * var(--scale) * var(--fit)); }
-main[data-eff='side'] #date { font-size: min(2.3vw, 4vh); margin-top: 4vh; }
-main[data-eff='side'] .weather { --s: min(3.4vw, 7.2vh); }
+main[data-eff='side'] { flex-direction: row; justify-content: center; gap: calc(6 * var(--vw)); }
+main[data-eff='side'] .divider { width: 1px; height: calc(42 * var(--vh)); }
+main[data-eff='side'] #time { font-size: calc(min(calc(21 * var(--vw)), calc(46 * var(--vh))) * var(--scale) * var(--fit)); }
+main[data-eff='side'] #date { font-size: min(calc(2.3 * var(--vw)), calc(4 * var(--vh))); margin-top: calc(4 * var(--vh)); }
+main[data-eff='side'] .weather { --s: min(calc(3.4 * var(--vw)), calc(7.2 * var(--vh))); }
 
 /* Barra de controles, aviso e painel: sempre em Inter, fora do filtro de brilho */
 #controls, #toast, #settings { font-family: 'Inter', system-ui, sans-serif; }

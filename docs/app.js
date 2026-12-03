@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION = 'v14';
+const VERSION = 'v15';
 const $ = (id) => document.getElementById(id);
 const pad = (n) => String(n).padStart(2, '0');
 const store = {
@@ -38,9 +38,39 @@ function sanitize(raw) {
 }
 let settings = sanitize(store.get('settings'));
 
+// Tamanho estável da janela. Ao puxar a barra de notificações o Android encolhe a janela por
+// instantes; o conteúdo usa o maior tamanho já visto (unidades --vw/--vh/--vmin) para não
+// redimensionar. Uma janela menor só é adotada se durar (ex.: redimensionar no computador).
+const stable = { w: innerWidth, h: innerHeight };
+let shrinkTimer = null;
+const SHRINK_ADOPT_MS = 10000;
+
+function applyStable() {
+  const root = document.documentElement.style;
+  root.setProperty('--vw', stable.w / 100 + 'px');
+  root.setProperty('--vh', stable.h / 100 + 'px');
+  root.setProperty('--vmin', Math.min(stable.w, stable.h) / 100 + 'px');
+}
+function updateStable() {
+  clearTimeout(shrinkTimer);
+  const w = innerWidth, h = innerHeight;
+  if ((w > h) !== (stable.w > stable.h)) {          // girou a tela: adota na hora
+    stable.w = w; stable.h = h;
+  } else {
+    stable.w = Math.max(stable.w, w); stable.h = Math.max(stable.h, h);
+    if (w < stable.w || h < stable.h) {
+      shrinkTimer = setTimeout(() => {
+        stable.w = innerWidth; stable.h = innerHeight;
+        applyStable(); updateLayout(); fit();
+      }, SHRINK_ADOPT_MS);
+    }
+  }
+  applyStable();
+}
+
 // Disposição efetiva: "auto" vira lado a lado em paisagem e empilhado em retrato.
 function updateLayout() {
-  const auto = innerWidth > innerHeight ? 'side' : 'stack';
+  const auto = stable.w > stable.h ? 'side' : 'stack';
   $('content').dataset.eff = settings.layout === 'auto' ? auto : settings.layout;
 }
 
@@ -49,7 +79,7 @@ function fit() {
   const root = document.documentElement.style;
   root.setProperty('--fit', '1');
   const sideBySide = $('content').dataset.eff === 'side' && settings.showWeather;
-  const available = innerWidth * (sideBySide ? 0.5 : 0.86);
+  const available = stable.w * (sideBySide ? 0.5 : 0.86);
   const natural = $('time').scrollWidth;
   if (natural > available) root.setProperty('--fit', (available / natural).toFixed(3));
 }
@@ -439,8 +469,9 @@ if (savedOrientation && screen.orientation && screen.orientation.lock) {
 // ---- Início ----
 buildSettings();
 syncUI();
+applyStable();
 apply();
-addEventListener('resize', () => { updateLayout(); fit(); });
+addEventListener('resize', () => { updateStable(); updateLayout(); fit(); });
 if (document.fonts) document.fonts.addEventListener('loadingdone', fit);
 const cached = store.get('weather');
 if (cached) showWeather(cached);
