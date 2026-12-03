@@ -1,6 +1,6 @@
 'use strict';
 
-const VERSION = 'v13';
+const VERSION = 'v14';
 const $ = (id) => document.getElementById(id);
 const pad = (n) => String(n).padStart(2, '0');
 const store = {
@@ -61,7 +61,8 @@ function apply() {
   root.setProperty('--font', FONTS[s.font].stack);
   root.setProperty('--w', s.weight);
   root.setProperty('--scale', s.size / 100);
-  root.setProperty('--bright', s.brightness / 100);
+  // Sem filtro a 100 %: evita uma camada extra de composição na GPU (e um possível halo).
+  $('content').style.filter = s.brightness < 100 ? 'brightness(' + s.brightness / 100 + ')' : '';
   $('weatherCol').hidden = !s.showWeather;
   $('divider').hidden = !s.showWeather;
   $('date').hidden = !s.showDate;
